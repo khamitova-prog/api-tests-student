@@ -1,50 +1,15 @@
 package advertisementCreate
 
 import (
-	"bytes"
-	"image"
-	"image/color"
-	"image/png"
 	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"api-tests-template/internal/managers/advertisements"
-	"api-tests-template/internal/managers/advertisements/models"
 	"api-tests-template/internal/managers/auth"
-	"api-tests-template/internal/utils"
 	base "api-tests-template/tests"
 )
-
-const (
-	testDescription = "Тестовое объявление для проверки API создания"
-	testPrice       = "4999"
-	testQuantity    = "2"
-)
-
-// makeTestPhoto создаёт корректное PNG-изображение в памяти.
-func makeTestPhoto(t *testing.T) []byte {
-	t.Helper()
-
-	img := image.NewRGBA(image.Rect(0, 0, 64, 64))
-
-	for y := 0; y < 64; y++ {
-		for x := 0; x < 64; x++ {
-			img.SetRGBA(x, y, color.RGBA{
-				R: uint8(x * 4),
-				G: uint8(y * 4),
-				B: 120,
-				A: 255,
-			})
-		}
-	}
-
-	var buffer bytes.Buffer
-	require.NoError(t, png.Encode(&buffer, img))
-
-	return buffer.Bytes()
-}
 
 func TestCreateAdvertisementPositive(t *testing.T) {
 	base.SetupSuite()
@@ -57,19 +22,8 @@ func TestCreateAdvertisementPositive(t *testing.T) {
 		os.Getenv("TEST_PASSWORD"),
 	)
 
-	title := "QA Test " + utils.RandomString(12)
-
-	request := models.CreateRequest{
-		Fields: map[string]string{
-			"title":       title,
-			"description": testDescription,
-			"price":       testPrice,
-			"quantity":    testQuantity,
-		},
-		Photos: []models.PhotoFile{
-			{Name: "photo.png", Data: makeTestPhoto(t)},
-		},
-	}
+	request := base.ValidCreateRequest(t)
+	title := request.Fields["title"]
 
 	t.Log("Шаг 1: создание объявления со всеми параметрами")
 
@@ -89,7 +43,7 @@ func TestCreateAdvertisementPositive(t *testing.T) {
 	t.Log("Шаг 2: проверка параметров созданного объявления")
 
 	require.Equal(t, title, created.Title, "Название не совпадает")
-	require.Equal(t, testDescription, created.Description,
+	require.Equal(t, request.Fields["description"], created.Description,
 		"Описание не совпадает")
 	require.Equal(t, float64(4999), created.Price,
 		"Цена не совпадает")
@@ -119,7 +73,7 @@ func TestCreateAdvertisementPositive(t *testing.T) {
 	require.Equal(t, title, actual.Title,
 		"Название объявления не совпадает")
 
-	require.Equal(t, testDescription, actual.Description,
+	require.Equal(t, request.Fields["description"], actual.Description,
 		"Описание объявления не совпадает")
 
 	require.Equal(t, float64(4999), actual.Price,

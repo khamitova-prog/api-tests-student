@@ -26,6 +26,8 @@
 ```
 TEST_LOGIN=your_login
 TEST_PASSWORD=your_password
+TEST_BUYER_LOGIN=buyer_login
+TEST_BUYER_PASSWORD=buyer_password
 ```
 
 8. Для запуска всех тестов достаточно выполнить команду в корне проекта:

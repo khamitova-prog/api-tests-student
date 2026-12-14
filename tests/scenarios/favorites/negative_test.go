@@ -1,18 +1,13 @@
 package favorites
 
 import (
-	"bytes"
-	"image"
-	"image/png"
 	"net/http"
 	"os"
 	"testing"
 
 	advertisements "api-tests-template/internal/managers/advertisements"
-	advertisementModels "api-tests-template/internal/managers/advertisements/models"
 	"api-tests-template/internal/managers/auth"
 	favoritesManager "api-tests-template/internal/managers/favorites"
-	"api-tests-template/internal/utils"
 	base "api-tests-template/tests"
 
 	"github.com/stretchr/testify/require"
@@ -20,18 +15,6 @@ import (
 )
 
 const missingFavoriteAdID = "00000000-0000-4000-8000-000000000000"
-
-// makeFavoriteTestPhoto создаёт PNG для тестового объявления.
-func makeFavoriteTestPhoto(t *testing.T) []byte {
-	t.Helper()
-
-	img := image.NewRGBA(image.Rect(0, 0, 64, 64))
-
-	var buffer bytes.Buffer
-	require.NoError(t, png.Encode(&buffer, img))
-
-	return buffer.Bytes()
-}
 
 // checkFavoriteAPIError проверяет структуру ответа API с ошибкой.
 func checkFavoriteAPIError(t *testing.T, body string) {
@@ -47,31 +30,32 @@ func checkFavoriteAPIError(t *testing.T, body string) {
 		"Поле message не должно быть пустым")
 }
 
-func TestAddNonexistentAdvertisementToFavorites(t *testing.T) {
+func TestNonexistentAdvertisementInFavorites(t *testing.T) {
 	base.SetupSuite()
 	defer base.TearDownSuite()
 
 	t.Log("Подготовка: авторизация пользователя")
+	login := auth.Login(t, os.Getenv("TEST_LOGIN"), os.Getenv("TEST_PASSWORD"))
 
-	login := auth.Login(
-		t,
-		os.Getenv("TEST_LOGIN"),
-		os.Getenv("TEST_PASSWORD"),
-	)
+	cases := []struct {
+		name    string
+		call    func(*testing.T, string, string, int) string
+		message string
+	}{
+		{"Добавление", favoritesManager.AddFavorite, "Advertisement not found"},
+		{"Удаление", favoritesManager.DeleteFavorite, "Favorite not found"},
+	}
 
-	t.Log("Шаг 1: добавление несуществующего объявления")
-
-	body := favoritesManager.AddFavorite(
-		t,
-		login.Token,
-		missingFavoriteAdID,
-		http.StatusNotFound,
-	)
-
-	checkFavoriteAPIError(t, body)
-
-	t.Logf("Ответ API: %s", body)
-	t.Log("Проверка 404 Not Found пройдена")
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Logf("%s несуществующего объявления %s", tc.name, missingFavoriteAdID)
+			body := tc.call(t, login.Token, missingFavoriteAdID, http.StatusNotFound)
+			checkFavoriteAPIError(t, body)
+			require.Equal(t, tc.message, gjson.Get(body, "message").String(),
+				"%s: неверное сообщение HTTP 404, ответ %s", tc.name, body)
+			t.Logf("HTTP 404 и сообщение проверены: %s", tc.message)
+		})
+	}
 }
 
 func TestAddOwnAdvertisementToFavorites(t *testing.T) {
@@ -88,20 +72,7 @@ func TestAddOwnAdvertisementToFavorites(t *testing.T) {
 
 	t.Log("Шаг 1: создание собственного объявления")
 
-	request := advertisementModels.CreateRequest{
-		Fields: map[string]string{
-			"title":       "QA Own Favorite " + utils.RandomString(12),
-			"description": "Проверка запрета добавления собственного объявления",
-			"price":       "4999",
-			"quantity":    "2",
-		},
-		Photos: []advertisementModels.PhotoFile{
-			{
-				Name: "photo.png",
-				Data: makeFavoriteTestPhoto(t),
-			},
-		},
-	}
+	request := base.ValidCreateRequest(t)
 
 	created := advertisements.CreateAdvertisement(
 		t,

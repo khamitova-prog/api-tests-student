@@ -8,7 +8,6 @@ import (
 	"api-tests-template/internal/managers/advertisements"
 	"api-tests-template/internal/managers/advertisements/models"
 	"api-tests-template/internal/managers/auth"
-	"api-tests-template/internal/utils"
 	base "api-tests-template/tests"
 
 	"github.com/stretchr/testify/require"
@@ -19,26 +18,6 @@ const (
 	invalidPrice  = "not-a-number"
 	longTitleSize = 2048
 )
-
-// validCreateRequest создаёт корректный запрос для негативных тестов.
-func validCreateRequest(t *testing.T) models.CreateRequest {
-	t.Helper()
-
-	return models.CreateRequest{
-		Fields: map[string]string{
-			"title":       "QA Negative " + utils.RandomString(12),
-			"description": testDescription,
-			"price":       testPrice,
-			"quantity":    testQuantity,
-		},
-		Photos: []models.PhotoFile{
-			{
-				Name: "photo.png",
-				Data: makeTestPhoto(t),
-			},
-		},
-	}
-}
 
 func TestCreateAdvertisementInvalidParameters(t *testing.T) {
 	base.SetupSuite()
@@ -119,7 +98,7 @@ func TestCreateAdvertisementInvalidParameters(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Log("Подготовка: создание тестовых данных")
 
-			request := validCreateRequest(t)
+			request := base.ValidCreateRequest(t)
 			tc.modify(&request)
 
 			t.Log("Шаг 1: отправка некорректного объявления")

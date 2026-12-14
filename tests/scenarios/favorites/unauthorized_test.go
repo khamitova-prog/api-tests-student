@@ -11,8 +11,6 @@ import (
 	base "api-tests-template/tests"
 )
 
-const nonexistentAdvertisementID = "00000000-0000-4000-8000-000000000000"
-
 func TestFavoritesUnauthorized(t *testing.T) {
 	base.SetupSuite()
 	defer base.TearDownSuite()
@@ -42,7 +40,7 @@ func TestFavoritesUnauthorized(t *testing.T) {
 			name: "POST favorites",
 			call: func(t *testing.T, token string) string {
 				return favoritesManager.AddFavorite(
-					t, token, nonexistentAdvertisementID,
+					t, token, missingFavoriteAdID,
 					http.StatusUnauthorized,
 				)
 			},
@@ -59,7 +57,7 @@ func TestFavoritesUnauthorized(t *testing.T) {
 			name: "DELETE favorites",
 			call: func(t *testing.T, token string) string {
 				return favoritesManager.DeleteFavorite(
-					t, token, nonexistentAdvertisementID,
+					t, token, missingFavoriteAdID,
 					http.StatusUnauthorized,
 				)
 			},

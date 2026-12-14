@@ -9,8 +9,6 @@ import (
 	"github.com/tidwall/gjson"
 
 	advertisementsClient "api-tests-template/internal/client/http/advertisements"
-	"api-tests-template/internal/managers/advertisements/models"
-	"api-tests-template/internal/utils"
 	base "api-tests-template/tests"
 )
 
@@ -36,20 +34,7 @@ func TestCreateAdvertisementUnauthorized(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Log("Подготовка: формирование объявления")
 
-			request := models.CreateRequest{
-				Fields: map[string]string{
-					"title":       "QA Test " + utils.RandomString(12),
-					"description": testDescription,
-					"price":       testPrice,
-					"quantity":    testQuantity,
-				},
-				Photos: []models.PhotoFile{
-					{
-						Name: "photo.png",
-						Data: makeTestPhoto(t),
-					},
-				},
-			}
+			request := base.ValidCreateRequest(t)
 
 			t.Log("Шаг 1: создание объявления без корректной авторизации")
 
